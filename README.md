@@ -31,7 +31,7 @@ private data are required, and nothing needs to be re-run on a GPU.
 
 ```bash
 ./fetch_data.sh                      # fetch and verify the pinned public results
-pip install pyyaml numpy matplotlib scipy
+pip install -r requirements.txt
 python3 analysis/p3_final.py         # Table 2: degeneracy, null control, KR-20
 python3 analysis/p5_factorial.py     # Sec. 4: model x scaffold, tiers
 python3 analysis/p6_convergence.py   # Sec. 3.2 nesting, Sec. 4.3 profile, MDE
@@ -54,10 +54,9 @@ seeds are fixed, so bootstrap and permutation results are reproducible exactly.
 
 | script | paper section |
 |---|---|
-| `p3_final.py` | Table 1 — degenerate instances, independence control, KR-20 |
+| `p3_final.py` | Table 2 — degenerate instances, independence control, KR-20 |
 | `p5_factorial.py` | Sec. 4 — model x scaffold spreads, interaction, tier construction |
 | `p6_convergence.py` | Sec. 3.2 nesting, Sec. 4.3 profile lift, Sec. 6.2 MDE |
-| `p9_tiers_robust.py` | Sec. 5 — Holm-Bonferroni and linkage-rule robustness |
 | `p9_tiers_robust.py` | Sec. 5 — Holm-Bonferroni and linkage-rule robustness |
 | `p10_irt_annotations.py` | Sec. 3.4 — 2PL IRT, task-quality and contamination tests |
 | `p11_what_would_it_take.py` | Sec. 6.1 — how much benchmark separation would cost |
@@ -82,3 +81,9 @@ seeds are fixed, so bootstrap and permutation results are reproducible exactly.
 * Scaffold names are derived from submission directory names; the derivation is
   `scaffold_of()` in the same files, and the resulting assignment is released in
   full in `release/factorial_design.csv` so it can be checked.
+
+## Validation
+
+CI checks Python syntax, the released CSV schemas, annotation uniqueness, and
+cross-file submission membership without downloading the upstream dataset. Full
+paper reproduction still requires `./fetch_data.sh` as shown above.
