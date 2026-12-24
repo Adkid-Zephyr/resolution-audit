@@ -30,7 +30,7 @@ for f in sorted(glob.glob(os.path.join(BASE, "*", "results", "results.json"))):
 universe = set()
 for f in sorted(glob.glob(os.path.join(BASE, "*", "results", "results.json"))):
     d = json.load(open(f))
-    for k in ("resolved", "no_generation", "no_logs"):
+    for k in ("resolved", "no_generation", "no_logs", "generated"):
         universe |= set(d.get(k, []))
 N = len(universe)
 

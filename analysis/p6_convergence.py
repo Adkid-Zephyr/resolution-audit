@@ -23,7 +23,7 @@ def load(split):
     for f in sorted(glob.glob(os.path.join(ROOT, split, "*", "results", "results.json"))):
         d = json.load(open(f))
         subs[f.split(os.sep)[-3]] = set(d.get("resolved", []))
-        for k in ("resolved", "no_generation", "no_logs"):
+        for k in ("resolved", "no_generation", "no_logs", "generated"):
             uni |= set(d.get(k, []))
     return subs, sorted(uni)
 
@@ -65,21 +65,8 @@ def scaffold_of(sub):
 
 
 TAG = {}
-for f in sorted(glob.glob(os.path.join(ROOT, "verified", "*", "metadata.yaml"))):
-    sub = f.split(os.sep)[-2]
-    if sub not in V:
-        continue
-    try:
-        y = yaml.safe_load(open(f)) or {}
-    except Exception:
-        continue
-    ms = (y.get("tags") or {}).get("model") or []
-    if isinstance(ms, list) and len(ms) == 1:
-        m = norm_model(ms[0])
-        if m:
-            TAG[sub] = (scaffold_of(sub), m)
-
-
+from study import design
+TAG = design()
 def med(v):
     v = sorted(v)
     return v[len(v) // 2] if v else float("nan")
@@ -236,7 +223,7 @@ with open(p1, "w", newline="") as fh:
             r += 1
             w.writerow([ti, r, nm, len(rs), N, f"{len(rs)/N*100:.1f}"])
 
-p2 = os.path.join(REL, "factorial_design.csv")
+p2 = os.path.join(REL, "factorial_design_replay.csv")
 with open(p2, "w", newline="") as fh:
     w = csv.writer(fh)
     w.writerow(["submission", "scaffold_normalised", "model_normalised", "resolved", "n"])

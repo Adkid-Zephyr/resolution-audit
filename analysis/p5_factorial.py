@@ -59,30 +59,18 @@ resolved, universe = {}, set()
 for f in sorted(glob.glob(os.path.join(ROOT, "*", "results", "results.json"))):
     d = json.load(open(f))
     resolved[f.split(os.sep)[-3]] = set(d.get("resolved", []))
-    for k in ("resolved", "no_generation", "no_logs"):
+    for k in ("resolved", "no_generation", "no_logs", "generated"):
         universe |= set(d.get(k, []))
 TASKS = sorted(universe)
 N = len(TASKS)
 
 cells = defaultdict(list)          # (scaffold, model) -> [sub, ...]
 info = {}
-for f in sorted(glob.glob(os.path.join(ROOT, "*", "metadata.yaml"))):
-    sub = f.split(os.sep)[-2]
-    if sub not in resolved:
-        continue
-    try:
-        y = yaml.safe_load(open(f)) or {}
-    except Exception:
-        continue
-    ms = (y.get("tags") or {}).get("model") or []
-    if not isinstance(ms, list) or len(ms) != 1:
-        continue
-    m = norm_model(ms[0])
-    if not m:
-        continue
-    s = scaffold_of(sub)
-    cells[(s, m)].append(sub)
-    info[sub] = (s, m, len(resolved[sub]))
+from study import design, interactions, retirement
+for sub,(s,m) in sorted(design().items()):
+    cells[s,m].append(sub)
+    info[sub]=(s,m,len(resolved[sub]))
+assert len(info)==61 and len(cells)==55
 
 print("=" * 76)
 print("P5 — MODEL x SCAFFOLD DECOMPOSITION (public SWE-bench Verified)")
@@ -94,7 +82,7 @@ print(f"  distinct scaffolds / models            : "
       f"{len({s for s,_ in cells})} / {len({m for _,m in cells})}")
 print(f"  occupied (scaffold, model) cells       : {len(cells)}")
 print(f"  cells with >1 submission (replicated)  : {sum(1 for v in cells.values() if len(v)>1)}")
-print("\n  NOTE: 50 of 134 submissions carry no usable model tag; leaderboard")
+print("\n  NOTE: 73 of 134 submissions carry no usable model tag; leaderboard")
 print("  metadata is also internally inconsistent (e.g. 'claude-sonnet-4' vs")
 print("  'claude-4-sonnet'), requiring manual normalisation. Reported as a finding.")
 
@@ -194,7 +182,7 @@ print("D. INTERACTION — fully crossed 2x2 subgrids (paired difference-in-diffe
 print("=" * 76)
 print("  For scaffolds s1,s2 and models m1,m2 all four cells present:")
 print("  delta(m) = score(s1,m) - score(s2,m);  interaction = delta(m1) - delta(m2)")
-print("  Bootstrap over the 500 tasks, B=5000.\n")
+print("  Bootstrap over the 500 tasks, B=100000, paired, cell means plus best-cell sensitivity.\n")
 
 def rep(s, m):
     """Pick the highest-scoring submission in a cell as its representative."""
@@ -208,33 +196,8 @@ for s1, s2 in itertools.combinations(sorted(scafs), 2):
         grids.append((s1, s2, m1, m2))
 
 print(f"  complete 2x2 subgrids found: {len(grids)}\n")
-B = 5000
-sig = 0
-for (s1, s2, m1, m2) in grids:
-    A1, A2 = rep(s1, m1), rep(s2, m1)
-    B1, B2 = rep(s1, m2), rep(s2, m2)
-    d1 = score(A1) - score(A2)
-    d2 = score(B1) - score(B2)
-    inter = d1 - d2
-    boot = []
-    for _ in range(B):
-        samp = [TASKS[random.randrange(N)] for _ in range(N)]
-        e1 = sum(1 for t in samp if t in resolved[A1]) - sum(1 for t in samp if t in resolved[A2])
-        e2 = sum(1 for t in samp if t in resolved[B1]) - sum(1 for t in samp if t in resolved[B2])
-        boot.append(e1 - e2)
-    boot.sort()
-    lo, hi = boot[int(0.025 * B)], boot[int(0.975 * B)]
-    p = 2 * min(sum(1 for x in boot if x <= 0), sum(1 for x in boot if x >= 0)) / B
-    p = min(p, 1.0)
-    star = "***" if p < .001 else "**" if p < .01 else "*" if p < .05 else "n.s."
-    if p < 0.05:
-        sig += 1
-    print(f"  {s1} vs {s2}")
-    print(f"    @{m1:<24} {score(A1):>4} vs {score(A2):>4}  delta={d1:+4d}")
-    print(f"    @{m2:<24} {score(B1):>4} vs {score(B2):>4}  delta={d2:+4d}")
-    print(f"    interaction = {inter:+d} tasks ({inter/N*100:+.1f}pp)  "
-          f"95% CI [{lo:+d}, {hi:+d}]  p={p:.4g} {star}")
-print(f"\n  subgrids with a significant interaction: {sig}/{len(grids)}")
+interactions(resolved,cells,TASKS,grids)
+retirement(resolved)
 
 # ================================================================ E
 print()

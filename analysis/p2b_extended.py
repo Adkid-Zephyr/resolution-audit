@@ -17,7 +17,7 @@ for f in sorted(glob.glob(os.path.join(BASE, "*", "results", "results.json"))):
     name = f.split(os.sep)[-3]
     d = json.load(open(f))
     subs[name] = set(d.get("resolved", []))
-    for k in ("resolved", "no_generation", "no_logs"):
+    for k in ("resolved", "no_generation", "no_logs", "generated"):
         universe |= set(d.get(k, []))
 tasks = sorted(universe)
 N = len(tasks)

@@ -67,11 +67,11 @@ def load(split):
             continue
         subs[f.split(os.sep)[-3]] = set(d["resolved"])
         # keep the universe definition identical to p3/p6 so every number in
-        # the paper agrees; the `test` split alone needs `generated` because its
+        # the paper agrees; the test split also exposes with_logs because its
         # results.json uses a different schema.
-        keys = ("resolved", "no_generation", "no_logs")
+        keys = ("resolved", "no_generation", "no_logs", "generated")
         if split == "test":
-            keys = keys + ("generated", "with_logs")
+            keys = keys + ("with_logs",)
         for k in keys:
             v = d.get(k)
             if isinstance(v, list):
@@ -196,21 +196,8 @@ def scaf(sub):
 
 
 cells = defaultdict(list)
-for f in sorted(glob.glob(os.path.join(ROOT, "verified", "*", "metadata.yaml"))):
-    sub = f.split(os.sep)[-2]
-    if sub not in res:
-        continue
-    try:
-        y = yaml.safe_load(open(f)) or {}
-    except Exception:
-        continue
-    ms = (y.get("tags") or {}).get("model") or []
-    if isinstance(ms, list) and len(ms) == 1:
-        m = norm_model(ms[0])
-        if m:
-            cells[(scaf(sub), m)].append(sub)
-
-
+from study import design
+for sub,pair in design().items(): cells[pair].append(sub)
 def cell(s, m):
     v = [len(res[x]) for x in cells[(s, m)]]
     return sum(v) / len(v)
@@ -320,14 +307,15 @@ fig.savefig(os.path.join(FIG, "fig5_splits.pdf")); plt.close(fig)
 
 # ============================================================ FIG 6 (new)
 # What does retiring degenerate instances actually buy? Scores spread out, but
-# the paired tests are unchanged -- they already ignore degenerate instances.
+# some discordances change when applying the top-20 mask to 30 systems.
 keep = set(np.array(TASKS)[np.array([0 < sum(1 for x in nm if t in res[x]) < K
                                      for t in TASKS])])
 full = [(n2, len(r2) / N) for n2, r2 in top30]
 retd = [(n2, len(res[n2] & keep) / len(keep)) for n2, _ in top30]
 sig_full = sum(1 for i in range(29) if mcnemar_p(top30[i][0], top30[i + 1][0]) < 0.05)
+reranked = sorted(retd,key=lambda x:(-x[1],x[0]))
 sig_ret = sum(1 for i in range(29)
-              if mcnemar_p(top30[i][0], top30[i + 1][0], keep) < 0.05)
+              if mcnemar_p(reranked[i][0], reranked[i + 1][0], keep) < 0.05)
 
 fig, ax = plt.subplots(figsize=(W, 1.95))
 for i in range(30):
@@ -348,10 +336,10 @@ ax.annotate(f"spread {max(fv)-min(fv):.1f} pp", xy=(0, (max(fv)+min(fv))/2),
 ax.annotate(f"spread {max(rv)-min(rv):.1f} pp", xy=(1, (max(rv)+min(rv))/2),
             xytext=(1.07, (max(rv)+min(rv))/2), fontsize=7, color=ORANGE,
             ha="left", va="center")
-ax.set_title(f"retiring degenerate instances widens the scale but changes nothing\n"
-             f"statistically: separable adjacent pairs {sig_full}/29 $\\rightarrow$ {sig_ret}/29",
+ax.set_title(f"Retaining the top-20 informative tasks widens the score range\n"
+             f"Separable adjacent pairs {sig_full}/29 $\\rightarrow$ {sig_ret}/29",
              fontsize=7.2, pad=4, linespacing=1.3)
 fig.savefig(os.path.join(FIG, "fig6_retirement.pdf")); plt.close(fig)
 print(f"\nfig6  spread {(full[0][1]-full[-1][1])*100:.1f}pp -> "
-      f"{(retd[0][1]-retd[-1][1])*100:.1f}pp;  separable {sig_full}/29 -> {sig_ret}/29")
+      f"{(max(rv)/100-min(rv)/100)*100:.1f}pp;  separable {sig_full}/29 -> {sig_ret}/29")
 print("\nall figures written to paper/figures/")
