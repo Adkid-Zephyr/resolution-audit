@@ -57,7 +57,7 @@ def load(split):
     for f in sorted(glob.glob(os.path.join(base, "*", "results", "results.json"))):
         d = json.load(open(f))
         subs[f.split(os.sep)[-3]] = set(d.get("resolved", []))
-        for k in ("resolved", "no_generation", "no_logs"):
+        for k in ("resolved", "no_generation", "no_logs", "generated"):
             uni |= set(d.get(k, []))
     return subs, sorted(uni)
 
@@ -96,11 +96,11 @@ def mcnemar(sp, a, b):
 def kr20(sp, K):
     d = DATA[sp]
     names = [n for n, _ in d["R"][:K]]
-    used = [p for p in (sum(1 for n in names if t in d["S"][n]) / K for t in d["T"]) if 0 < p < 1]
+    used = [p for p in (sum(1 for n in names if t in d["S"][n]) / K for t in d["T"]) ]
     k = len(used)
     tot = [len(d["S"][n]) for n in names]
     mt = sum(tot) / K
-    var = sum((x - mt) ** 2 for x in tot) / (K - 1)
+    var = sum((x - mt) ** 2 for x in tot) / K
     if k < 2 or var <= 0:
         return float("nan")
     return (k / (k - 1)) * (1 - sum(p * (1 - p) for p in used) / var)
@@ -117,7 +117,7 @@ for sp in ("verified", "lite"):
           f"{sum(len(r) for _, r in d['R'][:10]) / 10 / d['N'] * 100:.1f}%")
     print(f"  {'K':>4}{'all':>7}{'null':>9}{'none':>7}{'null':>11}"
           f"{'n_eff':>8}{'n_eff/n':>9}{'null n/n':>10}{'KR-20':>8}")
-    for K in (2, 5, 10, 20, 30, 50):
+    for K in (2, 5, 10, 20, 30, 50, len(d["R"])):
         if K > len(d["R"]):
             continue
         (oa, on_, oz), (ea, en_, ez) = composition(sp, K)

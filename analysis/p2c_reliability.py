@@ -22,7 +22,7 @@ def load(split):
         name = f.split(os.sep)[-3]
         d = json.load(open(f))
         subs[name] = set(d.get("resolved", []))
-        for k in ("resolved", "no_generation", "no_logs"):
+        for k in ("resolved", "no_generation", "no_logs", "generated"):
             uni |= set(d.get(k, []))
     return subs, sorted(uni)
 

@@ -1,0 +1,6 @@
+data/experiments/
+__pycache__/
+*.pyc
+*.log
+paper/
+release/factorial_design_replay.csv

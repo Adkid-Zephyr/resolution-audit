@@ -1,18 +1,38 @@
 # Reproduction package
 
-Anonymous artifact for the submission *Coding Agents Have Converged*.
+Analysis for [Coding Agents Have Converged](https://arxiv.org/abs/2609.17394).
+
+## Revised calculations
+
+The 264 historical verdict files are pinned by relative path and SHA-256 in
+`release/inputs.json`. Ten count-only Multimodal summaries are excluded from
+per-instance tests. We use the original released 61-row mapping in
+`release/factorial_design.csv` rather than re-reading mutable metadata.
+The upstream download revision postdates collection but all 264 files are
+checked against the study hashes before analysis. Use a clean checkout.
+
+* Lite includes 300 cases, including pallets__flask-5063. The top-ten mean is 54.1%.
+* KR-20 uses the full item set and population variance for both terms. Verified
+  top-10/20/50 estimates are 0.414, 0.705 and 0.937.
+* The factorial analysis uses 100,000 paired task bootstrap draws per contrast,
+  cell means for the primary results and best cells for sensitivity. The family
+  of nine contrasts gives six and five Holm rejections respectively.
+* Keeping 209 tasks selected on the top 20 changes ten of the original 29 adjacent
+  discordance counts in the top 30. Across 435 pairs the raw count changes from
+  194 to 154, and the Holm count from 41 to 30. Both adjacent counts remain zero.
+* The earlier analysis remains available at commit aaf8b63.
 
 Everything here runs on **public data only**: the per-instance evaluation results
-that the SWE-bench maintainers publish for every leaderboard submission
+that were released with the selected SWE-bench submissions
 (<https://github.com/SWE-bench/experiments>). No API keys, no model access and no
 private data are required, and nothing needs to be re-run on a GPU.
 
 ## Quick start
 
 ```bash
-./fetch_data.sh                      # sparse-clone the public results (~30 MB)
-pip install pyyaml numpy matplotlib  # only these
-python3 analysis/p3_final.py         # Table 1: degeneracy, null control, KR-20
+./fetch_data.sh                      # fetch and verify the pinned public results
+pip install pyyaml numpy matplotlib scipy
+python3 analysis/p3_final.py         # Table 2: degeneracy, null control, KR-20
 python3 analysis/p5_factorial.py     # Sec. 4: model x scaffold, tiers
 python3 analysis/p6_convergence.py   # Sec. 3.2 nesting, Sec. 4.3 profile, MDE
 python3 analysis/p9_tiers_robust.py  # Sec. 5: Holm correction + linkage check
@@ -27,7 +47,7 @@ skipped and the other two still run. `data/verified_annotations.json` (human
 effort estimates and PR dates, from the public `princeton-nlp/SWE-bench_Verified`
 dataset) ships with this package; `tools/export_annotations.py` regenerates it.
 
-Each script prints every number quoted in the corresponding section. Random
+See p3_final.py for the item statistics and p5_factorial.py for the interaction and removal checks. Random
 seeds are fixed, so bootstrap and permutation results are reproducible exactly.
 
 ## What is where

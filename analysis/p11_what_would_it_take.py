@@ -25,7 +25,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, "*", "results", "results.json"))):
     d = json.load(open(f))
     if isinstance(d.get("resolved"), list):
         res[f.split(os.sep)[-3]] = set(d["resolved"])
-        for k in ("resolved", "no_generation", "no_logs"):
+        for k in ("resolved", "no_generation", "no_logs", "generated"):
             uni |= set(d.get(k, []))
 N = len(uni)
 RANKED = sorted(res.items(), key=lambda kv: -len(kv[1]))
@@ -96,7 +96,7 @@ for f in sorted(glob.glob(os.path.join(lroot, "*", "results", "results.json"))):
     d = json.load(open(f))
     if isinstance(d.get("resolved"), list):
         lres[f.split(os.sep)[-3]] = set(d["resolved"])
-        for k in ("resolved", "no_generation", "no_logs"):
+        for k in ("resolved", "no_generation", "no_logs", "generated"):
             luni |= set(d.get(k, []))
 LN = len(luni)
 LT = sorted(lres.items(), key=lambda kv: -len(kv[1]))[:11]
